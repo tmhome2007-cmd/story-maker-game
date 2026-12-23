@@ -1,0 +1,76 @@
+# AGENTS.md: Story Maker Game (working title)
+
+How an AI agent should work in this project. The "what and why" is in `VISION.md`.
+Read both, then check **Current status**. If something is not written here or in the code, ask. Do not guess.
+
+## Project
+This system lets one player play a story on their own computer. The player writes what their character does, a local AI narrates the result, and the system remembers the world.
+The goal is stories that stay good and consistent over many turns.
+
+## Domain language
+Use these terms everywhere, including in code (class, variable and table names).
+
+| Term | Definition | Rules |
+|---|---|---|
+| Action | What the player says their character does | Can fail |
+| Character | A person in the world | Has own goals; only knows what they learned |
+| Checker | Optional model call that judges whether an action is possible | Runs after code checks hard facts |
+| Element | A power in a world, such as water or ice | Has abilities, limits and a cost |
+| Outcome | The result of an action | Decided before the Writer narrates it |
+| Player | The person playing | |
+| Player character | The character the Player controls | The AI never decides what they do, say or think |
+| Rule file | Short instructions for one area, such as combat | Loaded only when needed |
+| Story | One playthrough in one World | Can be saved and loaded |
+| Turn | One Action and the narration that follows | |
+| World | The setting of a Story: characters, places, Elements | Saved facts do not change without a cause in the Story |
+| World file | Data describing part of a World | Proposed by AI, approved by the Player |
+| Writer | The model call that narrates a Turn | |
+
+## System context
+The system communicates with:
+- the **Player**, through a web browser
+- a **local model runner** (Ollama proposed), over an HTTP API
+- later: a **local image generator**
+
+## Architecture
+**Code is the referee and the memory. The model is the writer.**
+
+- Code saves facts, rolls dice, applies rules, advances time and picks which files to load. No AI orchestrator.
+- One local model, different instructions per job (Writer, Checker).
+- Each Turn: Action -> code checks facts -> Checker if needed -> Outcome -> Writer -> code saves.
+- Proposed, not yet confirmed: Python (FastAPI), plain HTML/CSS/JavaScript, SQLite.
+- All model calls go through one module, so the model or runner can be swapped.
+
+## Development
+Run application: not set up yet.
+Run tests: not set up yet.
+Add the exact commands here as soon as they exist.
+
+The Player is also the developer: a second-year Applied Informatics student, using Claude's free plan without Claude Code. The AI writes code, the developer runs it and reports back.
+
+## Conventions
+- One small task per chat, finished and running before the next.
+- Minimal working code. Push back on scope creep.
+- Ask for the current files before changing them.
+- Give complete changed files or exact replacements, with how to run and test.
+- Never say something works unless it was run.
+- Git commit messages in Dutch.
+- End every chat with a commit message and updates to this file (status, decisions, commands, new terms).
+
+## Important constraints
+- The text model runs locally on a Mac: Apple M4, 24 GB unified memory, about 170 GB free disk.
+- Stories are in English.
+- A public release uses only original worlds and characters. No DC or other franchises.
+- No sexual content involving minors.
+- The *Story Maker v39* kit is the source for design and writing rules, not the program. Never send all of it to the model. Ask only for the file a task needs (`00_CORE.md`, `01`-`05`). Skip `TESTS/`, `HISTORY/` and research files.
+
+## Decisions
+- Split rule files and AI-built world files; code routes, no boss agent.
+- Project context follows the course approach: vision, glossary, AGENTS.md, then a first sprint.
+
+## Current status
+No code yet. First sprint backlog:
+1. Create the GitHub repository with `README.md`, `VISION.md` and this file.
+2. Compare Gemma 4 12B and Gemma 4 26B-A4B with the same opening scene.
+3. Confirm the proposed tech.
+4. Tracer bullet (very simple story through all layers): the Player types an Action in the browser, sees the Writer's narration, and the Turn is still there after a restart.
