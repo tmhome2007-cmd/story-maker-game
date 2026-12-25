@@ -3,36 +3,67 @@
 <head>
   <meta charset="utf-8">
   <title>Story Maker</title>
+  <style>
+    #story, textarea { max-width: 60ch; width: 100%; }
+    #story p { white-space: pre-wrap; }
+  </style>
 </head>
 <body>
   <h1>Story Maker</h1>
-  <textarea id="action" rows="3" cols="60" placeholder="What does Mara do?"></textarea>
+  <div id="story"></div>
+  <p id="status"></p>
+  <textarea id="action" rows="3" placeholder="What does Mara do?"></textarea>
   <br>
   <button id="send">Send</button>
-  <p id="narration" style="white-space: pre-wrap; max-width: 60ch;"></p>
 
   <script>
+    const story = document.getElementById("story");
+    const statusLine = document.getElementById("status");
     const action = document.getElementById("action");
     const send = document.getElementById("send");
-    const narration = document.getElementById("narration");
+
+    function addText(text, tag) {
+      const paragraph = document.createElement("p");
+      const element = document.createElement(tag);
+      element.textContent = text;
+      paragraph.appendChild(element);
+      story.appendChild(paragraph);
+    }
+
+    function showTurn(text, narration) {
+      addText("> " + text, "strong");
+      addText(narration, "span");
+    }
+
+    async function loadStory() {
+      const response = await fetch("/turns");
+      const turns = await response.json();
+      for (const turn of turns) showTurn(turn.action, turn.narration);
+    }
 
     send.onclick = async function () {
+      const text = action.value.trim();
+      if (!text) return;
       send.disabled = true;
-      narration.textContent = "Writing...";
+      statusLine.textContent = "Writing...";
       try {
         const response = await fetch("/turn", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: action.value })
+          body: JSON.stringify({ text: text })
         });
         if (!response.ok) throw new Error("server error " + response.status);
         const data = await response.json();
-        narration.textContent = data.narration;
+        showTurn(text, data.narration);
+        action.value = "";
+        statusLine.textContent = "";
       } catch (error) {
-        narration.textContent = "Failed: " + error.message + ". Check the Terminal.";
+        statusLine.textContent = "Failed: " + error.message + ". Check the Terminal.";
       }
       send.disabled = false;
     };
+
+    loadStory();
   </script>
 </body>
 </html>

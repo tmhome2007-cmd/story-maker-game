@@ -3,6 +3,7 @@ import urllib.request
 
 URL = "http://localhost:11434/api/chat"
 MODEL = "gemma4:12b"
+HISTORY_TURNS = 8
 WRITER_PROMPT = (
     "You are the narrator of an interactive story. I control Mara. "
     "Describe only what I type for her: add no actions, words, thoughts or feelings. "
@@ -16,16 +17,14 @@ WRITER_PROMPT = (
 )
 
 
-def narrate(action):
-    body = {
-        "model": MODEL,
-        "think": False,
-        "stream": False,
-        "messages": [
-            {"role": "system", "content": WRITER_PROMPT},
-            {"role": "user", "content": action},
-        ],
-    }
+def narrate(turns, action):
+    messages = [{"role": "system", "content": WRITER_PROMPT}]
+    for turn in turns[-HISTORY_TURNS:]:
+        messages.append({"role": "user", "content": turn["action"]})
+        messages.append({"role": "assistant", "content": turn["narration"]})
+    messages.append({"role": "user", "content": action})
+
+    body = {"model": MODEL, "think": False, "stream": False, "messages": messages}
     request = urllib.request.Request(
         URL,
         data=json.dumps(body).encode(),
