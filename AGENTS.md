@@ -37,14 +37,36 @@ The system communicates with:
 
 - Code saves facts, rolls dice, applies rules, advances time and picks which files to load. No AI orchestrator.
 - One local model, different instructions per job (Writer, Checker).
-- Each Turn: Action -> code checks facts -> Checker if needed -> Outcome -> Writer -> code saves.
-- Proposed, not yet confirmed: Python (FastAPI), plain HTML/CSS/JavaScript, SQLite.
-- All model calls go through one module, so the model or runner can be swapped.
+- Target Turn: Action -> code checks facts -> Checker if needed -> Outcome -> Writer -> code saves.
+- Built now: Action -> Writer -> code saves.
+- Python (FastAPI), plain HTML/CSS/JavaScript, SQLite.
+- All model calls go through one module (`model.py`), so the model or runner can be swapped.
+
+## Files
+| File | Contents |
+|---|---|
+| `app.py` | FastAPI routes: `GET /`, `GET /turns`, `POST /turn` |
+| `model.py` | Ollama call, Writer prompt, sends the last 8 Turns |
+| `db.py` | SQLite table `turn` in `story.db` (not in Git) |
+| `static/index.html` | The whole front end |
 
 ## Development
-Run application: not set up yet.
-Run tests: not set up yet.
-Add the exact commands here as soon as they exist.
+Setup (once):
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+
+Run (Ollama must be running):
+
+    source .venv/bin/activate
+    uvicorn app:app --reload
+
+Then open http://127.0.0.1:8000.
+
+New story (deletes the saved one): stop the server, then `rm story.db`.
+
+Run tests: no automated tests yet.
 
 The Player is also the developer: a second-year Applied Informatics student, using Claude's free plan without Claude Code. The AI writes code, the developer runs it and reports back.
 
@@ -67,11 +89,18 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 ## Decisions
 - Split rule files and AI-built world files; code routes, no boss agent.
 - Writer model: `gemma4:12b`, thinking off.
+- Stack: FastAPI, plain HTML/CSS/JavaScript, SQLite.
 - Project context follows the course approach: vision, glossary, AGENTS.md, then a first sprint.
 
 ## Current status
-No code yet. First sprint backlog:
-1. Create the GitHub repository with `README.md`, `VISION.md` and this file.
-2. Model test. Done: use `gemma4:12b` with thinking off. About 12-14 s per turn (16-17 tokens/s); the stricter prompt made an oversized freeze fail. Still open: it adds small details to the Player character, and attacks succeed with no chance of failure (code must decide Outcomes).
-3. Confirm the proposed tech.
-4. Tracer bullet (very simple story through all layers): the Player types an Action in the browser, sees the Writer's narration, and the Turn is still there after a restart.
+First sprint:
+1. GitHub repository with `README.md`, `VISION.md` and this file. Done.
+2. Model test. Done: about 12-14 s per turn (16-17 tokens/s).
+3. Confirm the tech. Done.
+4. Tracer bullet. Done: Action in the browser, narration, saved, reloaded after a restart.
+
+Open problems:
+- The model adds small details to the Player character.
+- Attacks succeed with no chance of failure (code must decide Outcomes).
+
+Current limits: one Story, Writer prompt and setting fixed in `model.py`, no saved world facts beyond the Turns.
