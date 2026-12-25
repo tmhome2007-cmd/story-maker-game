@@ -6,5 +6,33 @@
 </head>
 <body>
   <h1>Story Maker</h1>
+  <textarea id="action" rows="3" cols="60" placeholder="What does Mara do?"></textarea>
+  <br>
+  <button id="send">Send</button>
+  <p id="narration" style="white-space: pre-wrap; max-width: 60ch;"></p>
+
+  <script>
+    const action = document.getElementById("action");
+    const send = document.getElementById("send");
+    const narration = document.getElementById("narration");
+
+    send.onclick = async function () {
+      send.disabled = true;
+      narration.textContent = "Writing...";
+      try {
+        const response = await fetch("/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: action.value })
+        });
+        if (!response.ok) throw new Error("server error " + response.status);
+        const data = await response.json();
+        narration.textContent = data.narration;
+      } catch (error) {
+        narration.textContent = "Failed: " + error.message + ". Check the Terminal.";
+      }
+      send.disabled = false;
+    };
+  </script>
 </body>
 </html>
