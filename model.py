@@ -17,11 +17,13 @@ WRITER_PROMPT = (
 )
 
 
-def narrate(turns, action):
+def narrate(turns, action, outcome=None):
     messages = [{"role": "system", "content": WRITER_PROMPT}]
     for turn in turns[-HISTORY_TURNS:]:
         messages.append({"role": "user", "content": turn["action"]})
         messages.append({"role": "assistant", "content": turn["narration"]})
+    if outcome:
+        action = action + "\n\n[" + outcome + "]"
     messages.append({"role": "user", "content": action})
 
     body = {"model": MODEL, "think": False, "stream": False, "messages": messages}

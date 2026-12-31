@@ -13,6 +13,7 @@ Use these terms everywhere, including in code (class, variable and table names).
 | Term | Definition | Rules |
 |---|---|---|
 | Action | What the player says their character does | Can fail |
+| Attack | An Action that starts with `/attack` | Code rolls its Outcome |
 | Character | A person in the world | Has own goals; only knows what they learned |
 | Checker | Optional model call that judges whether an action is possible | Runs after code checks hard facts |
 | Element | A power in a world, such as water or ice | Has abilities, limits and a cost |
@@ -38,15 +39,15 @@ The system communicates with:
 - Code saves facts, rolls dice, applies rules, advances time and picks which files to load. No AI orchestrator.
 - One local model, different instructions per job (Writer, Checker).
 - Target Turn: Action -> code checks facts -> Checker if needed -> Outcome -> Writer -> code saves.
-- Built now: Action -> Writer -> code saves.
+- Built now: Action -> Outcome (Attacks only) -> Writer -> code saves.
 - Python (FastAPI), plain HTML/CSS/JavaScript, SQLite.
 - All model calls go through one module (`model.py`), so the model or runner can be swapped.
 
 ## Files
 | File | Contents |
 |---|---|
-| `app.py` | FastAPI routes: `GET /`, `GET /turns`, `POST /turn` |
-| `model.py` | Ollama call, Writer prompt, sends the last 8 Turns |
+| `app.py` | FastAPI routes (`GET /`, `GET /turns`, `POST /turn`) and `decide_outcome` |
+| `model.py` | Ollama call, Writer prompt, sends the last 8 Turns and the Outcome |
 | `db.py` | SQLite table `turn` in `story.db` (not in Git) |
 | `static/index.html` | The whole front end |
 
@@ -64,9 +65,9 @@ Run (Ollama must be running):
 
 Then open http://127.0.0.1:8000.
 
-New story (deletes the saved one): stop the server, then `rm story.db`.
+New story (keeps the old one): stop the server, then `mv story.db story-old.db`. This overwrites an earlier `story-old.db`.
 
-Run tests: no automated tests yet.
+Run tests: no automated tests yet. To test failed Attacks, temporarily change `roll >= 9` to `roll >= 21` in `app.py`, then change it back.
 
 The Player is also the developer: a second-year Applied Informatics student, using Claude's free plan without Claude Code. The AI writes code, the developer runs it and reports back.
 
@@ -74,7 +75,7 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 - One small task per chat, finished and running before the next.
 - Minimal working code. Push back on scope creep.
 - Ask for the current files before changing them.
-- Give complete changed files or exact replacements, with how to run and test.
+- Give whole files, preferably as a Terminal command that writes the file. No snippets to find and replace.
 - Never say something works unless it was run.
 - Git commit messages in Dutch.
 - End every chat with a commit message and updates to this file (status, decisions, commands, new terms).
@@ -91,16 +92,16 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 - Writer model: `gemma4:12b`, thinking off.
 - Stack: FastAPI, plain HTML/CSS/JavaScript, SQLite.
 - Project context follows the course approach: vision, glossary, AGENTS.md, then a first sprint.
+- The Player marks Attacks with `/attack`. Code rolls a d20; 9 or higher succeeds. The Outcome is printed in the Terminal, not saved.
 
 ## Current status
-First sprint:
-1. GitHub repository with `README.md`, `VISION.md` and this file. Done.
-2. Model test. Done: about 12-14 s per turn (16-17 tokens/s).
-3. Confirm the tech. Done.
-4. Tracer bullet. Done: Action in the browser, narration, saved, reloaded after a restart.
+First sprint: done (repository, model test, tech, tracer bullet).
+
+Since then: Attacks can fail. Tested with `gemma4:12b`: 3 of 3 forced fails left the target unaffected.
 
 Open problems:
 - The model adds small details to the Player character.
-- Attacks succeed with no chance of failure (code must decide Outcomes).
+- Attacks typed without `/attack` get no roll.
+- After an Attack, the other Character mostly stands still instead of reacting.
 
 Current limits: one Story, Writer prompt and setting fixed in `model.py`, no saved world facts beyond the Turns.
