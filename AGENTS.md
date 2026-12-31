@@ -50,6 +50,7 @@ The system communicates with:
 | `model.py` | Ollama call, Writer prompt, sends the last 8 Turns and the Outcome |
 | `db.py` | SQLite table `turn` in `story.db` (not in Git) |
 | `static/index.html` | The whole front end |
+| `test_writer.py` | Plays 5 fixed Actions as one story, twice, without saving |
 
 ## Development
 Setup (once):
@@ -67,7 +68,9 @@ Then open http://127.0.0.1:8000.
 
 New story (keeps the old one): stop the server, then `mv story.db story-old.db`. This overwrites an earlier `story-old.db`.
 
-Run tests: no automated tests yet. To test failed Attacks, temporarily change `roll >= 9` to `roll >= 21` in `app.py`, then change it back.
+Run tests: no automated tests yet.
+- Writer check (read the output yourself): `python3 test_writer.py | tee after.log`. Count narrations that add something the Player character does, says, thinks, feels or shows. Effects others cause do not count.
+- Failed Attacks: temporarily change `roll >= 9` to `roll >= 21` in `app.py`, then change it back.
 
 The Player is also the developer: a second-year Applied Informatics student, using Claude's free plan without Claude Code. The AI writes code, the developer runs it and reports back.
 
@@ -93,14 +96,18 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 - Stack: FastAPI, plain HTML/CSS/JavaScript, SQLite.
 - Project context follows the course approach: vision, glossary, AGENTS.md, then a first sprint.
 - The Player marks Attacks with `/attack`. Code rolls a d20; 9 or higher succeeds. The Outcome is printed in the Terminal, not saved.
+- The Writer uses present tense, calls the Player character "you", and is told to add nothing to what the Player typed, including use of their power.
 
 ## Current status
 First sprint: done (repository, model test, tech, tracer bullet).
 
-Since then: Attacks can fail. Tested with `gemma4:12b`: 3 of 3 forced fails left the target unaffected.
+Since then:
+- Attacks can fail. Tested with `gemma4:12b`: 3 of 3 forced fails left the target unaffected.
+- Fewer additions to the Player character. `test_writer.py`: 7 of 10 narrations clean before, 9 of 10 after.
 
 Open problems:
-- The model adds small details to the Player character.
+- In combat the Writer still adds gestures and focus ("a flick of your wrist"). Possible next step: a short reminder attached to the latest Action, not saved. `test_writer.py` has no combat Actions yet.
+- In normal Actions the Writer ignores the limits of Mara's power.
 - Attacks typed without `/attack` get no roll.
 - After an Attack, the other Character mostly stands still instead of reacting.
 

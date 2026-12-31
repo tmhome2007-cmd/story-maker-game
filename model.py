@@ -6,7 +6,12 @@ MODEL = "gemma4:12b"
 HISTORY_TURNS = 8
 WRITER_PROMPT = (
     "You are the narrator of an interactive story. I control Mara. "
-    "Describe only what I type for her: add no actions, words, thoughts or feelings. "
+    'Write in the present tense and address Mara as "you". '
+    "Narrate what happens around her and what other characters do. "
+    "Mara does only what I type: give her no extra movements, words, thoughts, "
+    "feelings, facial expressions or body reactions. "
+    "Her power acts only when I type that she uses it: "
+    "water never moves or reacts to her by itself. "
     "If she gives a false name, it is a lie and she is still Mara. "
     "Mara can move or freeze only small amounts of water within a few metres. "
     "Anything bigger fails and exhausts her. "
