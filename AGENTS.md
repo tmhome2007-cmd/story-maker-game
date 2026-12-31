@@ -50,7 +50,7 @@ The system communicates with:
 | `model.py` | Ollama call, Writer prompt, sends the last 8 Turns and the Outcome |
 | `db.py` | SQLite table `turn` in `story.db` (not in Git) |
 | `static/index.html` | The whole front end |
-| `test_writer.py` | Plays two stories (talk and combat) of 5 fixed Actions, twice each, with fixed Attack rolls, without saving |
+| `test_writer.py` | Plays three stories (talk, combat, limits) of 5 fixed Actions, twice each, with fixed Attack rolls, without saving |
 
 ## Development
 Setup (once):
@@ -69,7 +69,9 @@ Then open http://127.0.0.1:8000.
 New story (keeps the old one): stop the server, then `mv story.db story-old.db`. This overwrites an earlier `story-old.db`.
 
 Run tests: no automated tests yet.
-- Writer check (read the output yourself): `python3 test_writer.py | tee after.log` (20 model calls). Count narrations that give the Player character a new action or choice, words, thoughts, feelings, facial expressions or body reactions. Small details in how a typed Action is done are allowed. Effects others cause do not count.
+- Writer check (read the output yourself): `python3 test_writer.py | tee after.log` (30 model calls). One story only: `python3 test_writer.py limits`.
+- All stories: count narrations that give the Player character a new action or choice, words, thoughts, feelings, facial expressions or body reactions. Small details in how a typed Action is done are allowed. Effects others cause do not count.
+- `limits`: Turns 1-4 must fail completely, Turn 5 must work.
 - Failed Attacks in the browser: temporarily change `roll >= 9` to `roll >= 21` in `app.py`, then change it back.
 
 The Player is also the developer: a second-year Applied Informatics student, using Claude's free plan without Claude Code. The AI writes code, the developer runs it and reports back.
@@ -98,17 +100,21 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 - The Player marks Attacks with `/attack`. Code rolls a d20; 9 or higher succeeds. The Outcome is printed in the Terminal, not saved.
 - The Writer uses present tense and calls the Player character "you".
 - The Writer may add small details to how a typed Action is done (a gesture, bumping into something), because strict rules would hurt the writing. It may not add actions, choices, words, thoughts, feelings, expressions, body reactions or use of power.
+- Mara's power: at most a bucketful of water, within a few steps. Anything bigger or farther does not happen at all. No exhaustion. For now this is a rule in the Writer prompt, not checked by code.
 
 ## Current status
 First sprint: done (repository, model test, tech, tracer bullet).
 
 Since then:
 - Attacks can fail. Tested with `gemma4:12b`: 3 of 3 forced fails left the target unaffected.
-- Writer rule loosened to allow small details. Combat Actions added to `test_writer.py`. One run of 20 narrations: no added speech, thoughts or new actions; a few feeling words ("calm composure", "desperate").
+- Writer rule loosened to allow small details.
+- Power limits in normal Actions fixed in the Writer prompt. `limits` story: 1 of 8 too-big Actions failed before, 8 of 8 after, and the small Action worked in 2 of 2. Talk and combat still behaved in one full check.
 
 Open problems:
 - "You focus on..." repeats when the Player character uses their power.
-- In normal Actions the Writer ignores the limits of Mara's power.
+- Failed too-big Actions often open the same way ("The water remains still").
+- Characters sometimes claim to have seen Mara do more than her limits allow.
+- Attacks that exceed the power limits are not tested.
 - Attacks typed without `/attack` get no roll.
 - After an Attack, the other Character often stands still instead of reacting.
 - The Writer can override a typed Action (Mara steps back, the inspector grabs her anyway).
