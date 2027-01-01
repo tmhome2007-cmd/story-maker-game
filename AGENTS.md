@@ -5,7 +5,7 @@ Read both, then check **Current status**. If something is not written here or in
 
 ## Project
 This system lets one player play a story on their own computer. The player writes what their character does, a local AI narrates the result, and the system remembers the world.
-The goal is stories that stay good and consistent over many turns.
+The goal is a general story maker for any world, including very large campaigns, with stories that stay good and consistent over many turns. No fixes that only work for one scene.
 
 ## Domain language
 Use these terms everywhere, including in code (class, variable and table names).
@@ -17,14 +17,16 @@ Use these terms everywhere, including in code (class, variable and table names).
 | Character | A person in the world | Has own goals; only knows what they learned |
 | Checker | Optional model call that judges whether an action is possible | Runs after code checks hard facts |
 | Element | A power in a world, such as water or ice | Has abilities, limits and a cost |
+| Event | Something that happens in the World on its own clock | Can happen without the Player |
+| Feedback | What the Player says about the writing or the game | Saved; what still applies is given to the Writer |
 | Outcome | The result of an action | Decided before the Writer narrates it |
 | Player | The person playing | |
 | Player character | The character the Player controls | The AI never decides what they do, say, think or feel; it may add small details to how they do a typed Action |
-| Rule file | Short instructions for one area, such as combat | Loaded only when needed |
+| Rule file | Short instructions for the model (`rules/`) | Holds no world facts |
 | Story | One playthrough in one World | Can be saved and loaded |
-| Turn | One Action and the narration that follows | |
+| Turn | One Action and the narration that follows | Saved word for word |
 | World | The setting of a Story: characters, places, Elements | Saved facts do not change without a cause in the Story |
-| World file | Data describing part of a World | Proposed by AI, approved by the Player |
+| World file | Data describing a World (`worlds/`) | Proposed by AI, approved by the Player |
 | Writer | The model call that narrates a Turn | |
 
 ## System context
@@ -36,7 +38,7 @@ The system communicates with:
 ## Architecture
 **Code is the referee and the memory. The model is the writer.**
 
-- Code saves facts, rolls dice, applies rules, advances time and picks which files to load. No AI orchestrator.
+- Code saves facts, rolls dice, applies rules, advances time and picks what to load. No AI orchestrator.
 - One local model, different instructions per job (Writer, Checker).
 - Target Turn: Action -> code checks facts -> Checker if needed -> Outcome -> Writer -> code saves.
 - Built now: Action -> Outcome (Attacks only) -> Writer -> code saves.
@@ -47,7 +49,9 @@ The system communicates with:
 | File | Contents |
 |---|---|
 | `app.py` | FastAPI routes (`GET /`, `GET /turns`, `POST /turn`) and `decide_outcome` |
-| `model.py` | Ollama call, Writer prompt, sends the last 8 Turns and the Outcome |
+| `model.py` | Builds the prompt from rule file and World file, calls Ollama, sends the last 8 Turns and the Outcome, prints prompt size |
+| `rules/writer.md` | General Writer rules; `{name}` becomes the Player character |
+| `worlds/harbour.json` | Test World: player_character, setting, power, situation |
 | `db.py` | SQLite table `turn` in `story.db` (not in Git) |
 | `static/index.html` | The whole front end |
 | `test_writer.py` | Plays three stories (talk, combat, limits) of 5 fixed Actions, twice each, with fixed Attack rolls, without saving |
@@ -78,46 +82,77 @@ The Player is also the developer: a second-year Applied Informatics student, usi
 
 ## Conventions
 - One small task per chat, finished and running before the next.
-- Minimal working code. Push back on scope creep.
+- Go step by step. Minimal working code. Push back on scope creep.
 - Ask for the current files before changing them.
 - Give whole files, preferably as a Terminal command that writes the file. No snippets to find and replace.
 - Never say something works unless it was run.
 - Git commit messages in Dutch.
-- End every chat with a commit message, updates to this file (status, decisions, commands, new terms) and a handoff prompt.
+- End every chat with a commit message, updates to this file and `VISION.md`, and a handoff prompt.
 
 ## Important constraints
 - The text model runs locally on a Mac: Apple M4, 24 GB unified memory, about 170 GB free disk.
 - Stories are in English.
 - A public release uses only original worlds and characters. No DC or other franchises.
 - No sexual content involving minors.
-- The *Story Maker v39* kit is the source for design and writing rules, not the program. Never send all of it to the model. Ask only for the file a task needs (`00_CORE.md`, `01`-`05`). Skip `TESTS/`, `HISTORY/` and research files.
+- The *Story Maker v39* kit is the source for design and writing rules, not the program. Never send all of it to the model.
 
 ## Decisions
-- Split rule files and AI-built world files; code routes, no boss agent.
+- Split rule files and World files; code routes, no boss agent.
 - Writer model: `gemma4:12b`, thinking off.
 - Stack: FastAPI, plain HTML/CSS/JavaScript, SQLite.
 - Project context follows the course approach: vision, glossary, AGENTS.md, then a first sprint.
 - The Player marks Attacks with `/attack`. Code rolls a d20; 9 or higher succeeds. The Outcome is printed in the Terminal, not saved.
 - The Writer uses present tense and calls the Player character "you".
-- The Writer may add small details to how a typed Action is done (a gesture, bumping into something), because strict rules would hurt the writing. It may not add actions, choices, words, thoughts, feelings, expressions, body reactions or use of power.
-- Mara's power: at most a bucketful of water, within a few steps. Anything bigger or farther does not happen at all. No exhaustion. For now this is a rule in the Writer prompt, not checked by code.
+- The Writer may add small details to how a typed Action is done. It may not add actions, choices, words, thoughts, feelings, expressions, body reactions or use of power.
+- General rules go in `rules/`, world facts in `worlds/`. Power limits are world data; how to handle a limit is a general rule. Not yet checked by code.
+- `NUM_CTX` is 16384. The MLX engine reportedly treats it as a hint only, and `ollama ps` shows 4096. Largest test prompt: about 1300 tokens.
+
+## Lessons from the v39 kit
+Studied: core, modules 01-05, release notes, V39 and V38 feedback maps. Not fully read: module 06, most libraries, older test reports, name blocklist. The original campaign feedback is not in the zip. The kit's behaviour tests were never run in real play.
+
+| Rule | Goes in |
+|---|---|
+| The world has its own clock; Events happen without the Player | Code, World data |
+| "Happened", "shown" and "known by a Character" are separate | Code |
+| Each group or power has a starting status (exists, active, public) | World data, approved by the Player |
+| Places keep dated changes; consequences return | Code, World data |
+| Public reaction fits the setting | Rule file, World data |
+| Returning characters keep history, voice and goals | Code loads, rule file |
+| Experts act like experts | World data, rule file |
+| Outcomes are decided before writing | Code |
+| Growth needs evidence and stays | Code |
+| A promised fight or climax happens on the page | Rule file |
+| No repeated negotiations or setup scenes | Rule file, later code |
+| A new adventure needs a cause that fits the story | Rule file |
+| The Player approves big changes | Code |
+
+Kit rules about archives, checksums, receipts and handoffs mostly make up for missing memory; SQLite replaces most of that.
+
+## Roadmap
+1. Separate story from code. **Done.**
+2. Second World in another genre; choose which World to play.
+3. Save characters, places and who knows what; load only what the scene needs.
+   - Right after: Feedback (save it, give the Writer what still applies before each Turn, export it to improve the rules).
+4. Clock and background Events.
+5. Outcomes for any Action, using power levels from World data.
+6. Long memory: summaries and finding old scenes again.
+7. Build new Worlds at the start, including large canon timelines.
+8. Story planning: eras, sagas, arcs, chapters (names can differ per campaign), Player roadmap, pacing.
+- Later: maps and locally generated images.
 
 ## Current status
-First sprint: done (repository, model test, tech, tracer bullet).
-
-Since then:
-- Attacks can fail. Tested with `gemma4:12b`: 3 of 3 forced fails left the target unaffected.
-- Writer rule loosened to allow small details.
-- Power limits in normal Actions fixed in the Writer prompt. `limits` story: 1 of 8 too-big Actions failed before, 8 of 8 after, and the small Action worked in 2 of 2. Talk and combat still behaved in one full check.
+- First sprint done (repository, model test, tech, tracer bullet). Attacks can fail.
+- Step 1 done and tested with `test_writer.py`: `limits` Turns 1-4 failed and Turn 5 worked in 2 of 2 runs, before and after.
 
 Open problems:
-- "You focus on..." repeats when the Player character uses their power.
-- Failed too-big Actions often open the same way ("The water remains still").
-- Characters sometimes claim to have seen Mara do more than her limits allow.
-- Attacks that exceed the power limits are not tested.
-- Attacks typed without `/attack` get no roll.
-- After an Attack, the other Character often stands still instead of reacting.
-- The Writer can override a typed Action (Mara steps back, the inspector grabs her anyway).
+- The Writer can override a typed Action (you step back, the inspector grabs you anyway).
+- "You focus..." repeats when the Player character uses their power.
+- Failed too-big Actions open the same way ("The water remains still").
+- The Writer often picks the same name ("Silas").
+- Characters sometimes claim to have seen more than the limits allow.
+- Characters often stand still after an Attack.
 - The Writer sometimes mixes up who is who.
+- Attacks that exceed limits are not tested. Attacks without `/attack` get no roll.
+- `static/index.html` still says "What does Mara do?".
 
-Current limits: one Story, Writer prompt and setting fixed in `model.py`, no saved world facts beyond the Turns.
+Current limits: one Story, one World (fixed in `model.py`), no saved world facts beyond the Turns.

@@ -22,8 +22,8 @@ def decide_outcome(text):
     print(f"Attack roll: {roll} -> {'success' if success else 'fail'}")
     if success:
         return (
-            "The attack succeeds and affects the target as Mara intended. "
-            "If it is within her limits, it does not exhaust her."
+            "The attack succeeds and affects the target as intended. "
+            "If it is within the power's limit, it causes no exhaustion."
         )
     return (
         "The attack fails completely and has no effect on the target. "
